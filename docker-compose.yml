@@ -1,0 +1,14 @@
+version: '3.9'
+services:
+  db:
+    image: postgres:16
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: gopack
+      POSTGRES_PASSWORD: gopack
+      POSTGRES_DB: gopack
+    volumes:
+      - gopack_db:/var/lib/postgresql/data
+volumes:
+  gopack_db:

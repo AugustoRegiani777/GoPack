@@ -1,0 +1,18 @@
+{
+  "name": "gopack",
+  "private": true,
+  "scripts": {
+    "dev:api": "cd apps/api && npm run dev",
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:sales": "cd apps/sales && npm run dev",
+    "build:api": "cd apps/api && npm run build",
+    "build:web": "cd apps/web && npm run build",
+    "build:sales": "cd apps/sales && npm run build",
+    "lint:api": "cd apps/api && npm run lint",
+    "lint:web": "cd apps/web && npm run lint",
+    "lint:sales": "cd apps/sales && npm run lint",
+    "format:api": "cd apps/api && npm run format",
+    "format:web": "cd apps/web && npm run format",
+    "format:sales": "cd apps/sales && npm run format"
+  }
+}

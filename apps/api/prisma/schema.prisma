@@ -1,0 +1,176 @@
+// GoPack MVP schema (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LocationType {
+  DEPOT
+  VAN
+}
+
+enum MovementReason {
+  PURCHASE
+  TRANSFER
+  RESERVATION_OUT
+  RESERVATION_RETURN
+  ADJUSTMENT
+  DAMAGE
+  LOSS
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  CANCELLED
+}
+
+enum ReservationChannel {
+  GOPACK_WEB
+  GOBONDI
+  GOPREMIUM
+  GOFURGO
+}
+
+enum DeliveryMode {
+  HOME
+  PICKUP
+  LAST_STOP
+  VAN
+}
+
+enum TenureType {
+  GOPACK
+  CLIENTE
+  GOBONDI1
+  GOBONDI2
+  GOFURGO_VAN01
+  GOFURGO_VAN02
+  GOFURGO_VAN03
+  GOFURGO_VAN04
+  GOFURGO_VAN05
+}
+
+model Item {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  unit      String   @default("unidad")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stocks       StockBalance[]
+  movements    Movement[]
+  resItems     ReservationItem[]
+  reconItems   ReconciliationItem[]
+}
+
+model Location {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  type      LocationType
+  code      String?      @unique
+  active    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  stocks    StockBalance[]
+  fromMoves Movement[]   @relation("MoveFrom")
+  toMoves   Movement[]   @relation("MoveTo")
+  reservations Reservation[]
+  reconItems   ReconciliationItem[]
+}
+
+model StockBalance {
+  id          String   @id @default(cuid())
+  itemId      String
+  locationId  String
+  quantity    Int      @default(0)
+  reservedQty Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  item     Item     @relation(fields: [itemId], references: [id])
+  location Location @relation(fields: [locationId], references: [id])
+
+  @@unique([itemId, locationId])
+}
+
+model Movement {
+  id            String         @id @default(cuid())
+  itemId        String
+  qty           Int
+  reason        MovementReason
+  fromLocationId String?
+  toLocationId   String?
+  tenureType    TenureType     @default(GOPACK)
+  tenureRef     String?
+  note          String?
+  createdAt     DateTime       @default(now())
+
+  item          Item           @relation(fields: [itemId], references: [id])
+  fromLocation  Location?      @relation("MoveFrom", fields: [fromLocationId], references: [id])
+  toLocation    Location?      @relation("MoveTo", fields: [toLocationId], references: [id])
+}
+
+model Reservation {
+  id            String             @id @default(cuid())
+  customerId    String?
+  customerName  String?
+  channel       ReservationChannel
+  status        ReservationStatus  @default(PENDING)
+  startDate     DateTime
+  endDate       DateTime
+  deliveryMode  DeliveryMode
+  locationId    String?
+  note          String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  items         ReservationItem[]
+  location      Location?          @relation(fields: [locationId], references: [id])
+}
+
+model ReservationItem {
+  id             String   @id @default(cuid())
+  reservationId  String
+  itemId         String
+  qty            Int
+
+  reservation    Reservation @relation(fields: [reservationId], references: [id])
+  item           Item        @relation(fields: [itemId], references: [id])
+
+  @@unique([reservationId, itemId])
+}
+
+model Reconciliation {
+  id        String   @id @default(cuid())
+  date      DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  items     ReconciliationItem[]
+
+  @@unique([date])
+}
+
+model ReconciliationItem {
+  id                String   @id @default(cuid())
+  reconciliationId  String
+  itemId            String
+  locationId        String
+  systemQty         Int
+  physicalQty       Int
+  delta             Int
+
+  reconciliation    Reconciliation @relation(fields: [reconciliationId], references: [id])
+  item              Item           @relation(fields: [itemId], references: [id])
+  location          Location       @relation(fields: [locationId], references: [id])
+
+  @@unique([reconciliationId, itemId, locationId])
+}
